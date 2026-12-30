@@ -25,7 +25,6 @@ import com.giapmn.tvreminder.domain.Exemption
 import com.giapmn.tvreminder.domain.SessionState
 import com.giapmn.tvreminder.service.ServiceSwitch
 import com.giapmn.tvreminder.service.SetupCheck
-import com.giapmn.tvreminder.service.UninstallGuard
 import com.giapmn.tvreminder.ui.common.GuardButton
 import com.giapmn.tvreminder.ui.common.Palette
 import com.giapmn.tvreminder.ui.common.formatDuration
@@ -71,11 +70,6 @@ fun HomePage(
             GuardButton(
                 text = stringResource(if (isSettingsGuarded) R.string.settings_guard_on else R.string.settings_guard_off),
                 onClick = onToggleSettingsGuard,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            GuardButton(
-                text = stringResource(R.string.uninstall),
-                onClick = { scope.launch { UninstallGuard.uninstall(context) } },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -140,4 +134,5 @@ fun SettingsPage.title(): Int = when (this) {
     SettingsPage.APPS -> R.string.settings_apps
     SettingsPage.MESSAGES -> R.string.settings_messages
     SettingsPage.NEW_PIN -> R.string.settings_new_pin
+    SettingsPage.UNINSTALL -> R.string.uninstall
 }

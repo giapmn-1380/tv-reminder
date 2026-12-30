@@ -39,4 +39,18 @@ class AppClassifierTest {
         assertEquals(AppCategory.TV, classifier.categoryOf("com.netflix.ninja"))
         assertEquals(AppCategory.TV, classifier.categoryOf(null))
     }
+
+    @Test
+    fun `video thu nhỏ vẫn tính giờ dù ở dưới là ứng dụng không tính giờ`() {
+        val own = "com.giapmn.tvreminder"
+        assertEquals(AppCategory.TV, classifier.categoryOf(own, pipPackage = "com.netflix.ninja"))
+        assertEquals(AppCategory.YOUTUBE, classifier.categoryOf(own, pipPackage = YOUTUBE))
+        assertEquals("mở ứng dụng khác lên trên", AppCategory.YOUTUBE, classifier.categoryOf("com.netflix.ninja", YOUTUBE))
+        assertEquals("nghe nhạc thu nhỏ trong lúc xem", AppCategory.YOUTUBE, classifier.categoryOf(YOUTUBE, own))
+        assertEquals(AppCategory.IGNORED, classifier.categoryOf(own, pipPackage = null))
+    }
+
+    private companion object {
+        const val YOUTUBE = "com.google.android.youtube.tv"
+    }
 }

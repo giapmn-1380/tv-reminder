@@ -11,6 +11,7 @@ import com.giapmn.tvreminder.domain.AppClassifier
 import com.giapmn.tvreminder.domain.GuardConfig
 import com.giapmn.tvreminder.domain.LimitConfig
 import com.giapmn.tvreminder.domain.ParentAction
+import com.giapmn.tvreminder.domain.ScreenStatus
 import com.giapmn.tvreminder.domain.SessionEngine
 import com.giapmn.tvreminder.domain.SessionState
 import com.giapmn.tvreminder.domain.SettingsGate
@@ -22,9 +23,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Lõi của ứng dụng: mỗi giây xem ứng dụng nào ở phía trước, đưa cho [SessionEngine] tính giờ rồi vẽ kết quả.
@@ -53,16 +55,23 @@ class TvGuardService : AccessibilityService() {
     private val screen by lazy {
         ScreenMonitor(this) { event ->
             log.write("SCREEN $event")
-            scope.launch { refresh() }
+            // Ghi nhận ngay: chờ tới lượt vòng lặp thì tivi có thể đã bật lại, coi như chưa từng tắt.
+            if (event == "SCREEN_OFF") {
+                gate.update(null, isScreenOn = false)
+                if (config.isActive) change("screen off") { it.update(ScreenStatus.Off) }
+            }
+            refreshRequests.trySend(Unit)
         }
     }
 
-    private val gate = SettingsGate()
+    private val gate by lazy { SettingsGate(packageName) }
+    /** Mọi lần làm mới đều chạy trong một vòng lặp, để kết quả đọc cũ không đè lên kết quả mới. */
+    private val refreshRequests = Channel<Unit>(Channel.CONFLATED)
     private var loop: Job? = null
     private var session: SessionController? = null
     private var config = GuardConfig()
     private var classifier = AppClassifier(ownPackage = "")
-    private var frontPackage: String? = null
+    private var front = FrontApps()
     private var lastHeartbeatMs = 0L
 
     override fun onServiceConnected() {
@@ -78,11 +87,12 @@ class TvGuardService : AccessibilityService() {
             DebugCommands.register(this@TvGuardService, ::runDebugCommand)
             launch { configStore.config.collect(::applyConfig) }
             launch { GuardLink.actions.collect(::perform) }
+            launch { GuardLink.gateGrants.collect { gate.grant() } }
             refresh()
             while (true) {
-                delay(TICK_MS)
+                val isRequested = withTimeoutOrNull(TICK_MS) { refreshRequests.receive() } != null
                 // Tắt màn hình thì thôi: lúc bật lại sẽ tính cả khoảng đó một lần, đỡ ghi ổ suốt đêm.
-                if (screen.isOn) refresh()
+                if (isRequested || screen.isOn) refresh()
             }
         }
     }
@@ -98,14 +108,14 @@ class TvGuardService : AccessibilityService() {
     }
 
     private suspend fun refresh() {
-        val front = if (screen.isOn) foreground.current() else frontPackage
+        val current = if (screen.isOn) foreground.current() else front
         val session = session ?: return
-        if (front != frontPackage) log.write("FRONT $front")
-        frontPackage = front
-        gate.update(front, screen.isOn)
+        if (current != front) log.write("FRONT ${current.main}" + current.pip?.let { " pip=$it" }.orEmpty())
+        front = current
 
         // Hỏi lại màn hình sau khi đọc xong ứng dụng: tivi có thể vừa tắt trong lúc chờ.
-        val status = screen.statusWith(classifier.categoryOf(front))
+        val status = currentStatus()
+        gate.update(front.main, isScreenOn = status is ScreenStatus.Showing)
         val before = session.state.value
         if (config.isActive) session.update(status)
         draw(before)
@@ -124,12 +134,12 @@ class TvGuardService : AccessibilityService() {
         log.write("HEARTBEAT ${describe(state)}")
     }
 
+    private fun currentStatus(): ScreenStatus = screen.statusWith(classifier.categoryOf(front.main, front.pip))
+
     private fun contentFor(session: SessionController): OverlayContent {
         if (!config.isActive) return OverlayContent.None
-        val status = screen.statusWith(classifier.categoryOf(frontPackage))
-        val content = overlayContentOf(session.state.value, status, session.engine, session.limits)
-        val needsPin = config.isSettingsGuarded && gate.isClosed
-        return if (needsPin && content !is OverlayContent.FullScreen) OverlayContent.SettingsPin else content
+        val isGateClosed = config.isSettingsGuarded && gate.isClosed
+        return overlayContentOf(session.state.value, currentStatus(), session.engine, session.limits, isGateClosed)
     }
 
     private fun perform(action: ParentAction) = change("parent $action") { it.perform(action) }
@@ -144,8 +154,9 @@ class TvGuardService : AccessibilityService() {
 
     /** Không chờ tới nhịp sau: một giây là đủ để bấm OK trong hộp thoại gỡ ứng dụng. */
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        foreground.learnFrom(event)
         val source = event.packageName?.toString() ?: return
-        if (gate.isProtected(source)) scope.launch { refresh() }
+        if (gate.isProtected(source)) refreshRequests.trySend(Unit)
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
@@ -177,7 +188,7 @@ class TvGuardService : AccessibilityService() {
     }
 
     private fun describe(state: SessionState): String =
-        "front=$frontPackage screenOn=${screen.isOn} tv=${state.tv.usedMs / 1000}s " +
+        "front=${front.main} screenOn=${screen.isOn} tv=${state.tv.usedMs / 1000}s " +
             "youtube=${state.youtube.usedMs / 1000}s rested=${state.restedMs / 1000}s ${playback.describe()}"
 
     private companion object {

@@ -11,4 +11,7 @@ object GuardLink {
     val session = MutableStateFlow<SessionState?>(null)
 
     val actions = MutableSharedFlow<ParentAction>(extraBufferCapacity = 4)
+
+    /** Đã nhập PIN trong màn hình cài đặt và sắp mở một trang của hệ thống, đừng hỏi lại lần nữa. */
+    val gateGrants = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 }

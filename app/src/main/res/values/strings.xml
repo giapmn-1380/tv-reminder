@@ -28,6 +28,9 @@
     <string name="back">Quay lại</string>
     <string name="save">Lưu</string>
 
+    <string name="forgot_pin">Quên PIN?</string>
+    <string name="forgot_pin_hint">Đã bật gỡ lỗi qua Wi-Fi. Trên máy tính đã ghép nối với tivi, chạy:\n\nscripts/setup-tv.sh auto --reset\n\nLệnh này xóa PIN và mọi cài đặt. Sau đó mở lại ứng dụng để đặt PIN mới.</string>
+    <string name="forgot_pin_manual">Chưa bật được gỡ lỗi qua Wi-Fi. Kiểm tra tivi đã nối Wi-Fi chưa, chọn Cho phép nếu tivi hỏi, rồi quay lại bấm “Quên PIN?” lần nữa.\n\nTivi cắm dây với máy tính thì chạy luôn:\nscripts/setup-tv.sh &lt;thiết bị&gt; --reset</string>
     <string name="pin_title">Nhập PIN của phụ huynh</string>
     <string name="pin_settings_hint">Cài đặt chỉ dành cho phụ huynh</string>
     <string name="pin_wrong">PIN chưa đúng, còn %1$d lần thử</string>
@@ -52,6 +55,8 @@
     <string name="settings_guard_on">Hỏi PIN khi mở Cài đặt tivi: Bật</string>
     <string name="settings_guard_off">Hỏi PIN khi mở Cài đặt tivi: Tắt</string>
     <string name="uninstall">Gỡ ứng dụng này</string>
+    <string name="uninstall_hint">Ở hộp thoại tiếp theo, chọn OK để gỡ. Nếu hủy thì ứng dụng không còn được bảo vệ khỏi bị gỡ, muốn bật lại phải chạy scripts/setup-tv.sh trên máy tính.</string>
+    <string name="uninstall_confirm">Tiếp tục gỡ</string>
     <string name="turn_on_service">Bật dịch vụ đếm giờ</string>
 
     <string name="gate_hint">Cần PIN để mở Cài đặt tivi hoặc gỡ ứng dụng</string>
@@ -62,10 +67,10 @@
     <string name="summary_paused">Đang tạm tắt giới hạn, còn %1$s</string>
     <string name="summary_paused_until_off">Đang tạm tắt giới hạn đến khi tắt tivi</string>
 
-    <string name="check_service">Dịch vụ đếm giờ đang chạy</string>
-    <string name="check_self_repair">Có quyền tự bật lại dịch vụ</string>
-    <string name="check_auto_start">Được tự khởi động cùng tivi</string>
-    <string name="check_uninstall_guard">Không gỡ được nếu không có PIN</string>
+    <string name="check_service">Dịch vụ đếm giờ</string>
+    <string name="check_self_repair">Tự bật lại dịch vụ</string>
+    <string name="check_auto_start">Tự khởi động cùng tivi</string>
+    <string name="check_uninstall_guard">Chặn gỡ ứng dụng</string>
     <string name="check_turn_on_hint">Bấm “Bật dịch vụ đếm giờ”. Nếu vẫn chưa chạy thì chạy lại scripts/setup-tv.sh trên máy tính.</string>
     <string name="check_fix_hint">Mục có dấu ✗ chưa sẵn sàng. Hãy chạy lại scripts/setup-tv.sh trên máy tính.</string>
 

@@ -37,7 +37,10 @@ fun overlayContentOf(
     screen: ScreenStatus,
     engine: SessionEngine,
     config: LimitConfig,
+    isGateClosed: Boolean,
 ): OverlayContent {
+    // Lời nhắc và khóa luôn đứng trước cổng PIN. Screensaver đang chạy thì không ai bấm gì trong Cài đặt.
+    if (state.prompt == null && isGateClosed && screen is ScreenStatus.Showing) return OverlayContent.SettingsPin
     val prompt = state.prompt
         ?: return engine.upcomingLimit(state, screen)
             ?.let { OverlayContent.Warning(it, config.warningLeadMs) }

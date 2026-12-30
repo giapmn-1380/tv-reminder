@@ -18,7 +18,8 @@ class OverlayContentTest {
     private val config = LimitConfig()
     private val tv = SessionSimulator(config)
 
-    private fun content(screen: ScreenStatus) = overlayContentOf(tv.state, screen, tv.engine, config)
+    private fun content(screen: ScreenStatus, isGateClosed: Boolean = false) =
+        overlayContentOf(tv.state, screen, tv.engine, config, isGateClosed)
 
     @Test
     fun `chưa đến giờ thì không hiện gì`() {
@@ -60,6 +61,16 @@ class OverlayContentTest {
         tv.watch(YOUTUBE, 30 * MIN).skipAndWatch(YOUTUBE, 5 * MIN).skipAndWatch(YOUTUBE, 5 * MIN)
         tv.watch(NETFLIX, 10 * MIN)
         assertEquals(OverlayContent.Lock(AppCategory.YOUTUBE, restLeftMs = 20 * MIN), content(NETFLIX))
+    }
+
+    @Test
+    fun `cổng Cài đặt chỉ hiện khi màn hình đang bật và không có lời nhắc`() {
+        tv.watch(NETFLIX, 55 * MIN)
+        assertEquals("che cả báo nhỏ ở góc", OverlayContent.SettingsPin, content(NETFLIX, isGateClosed = true))
+        assertEquals(OverlayContent.None, content(ScreenStatus.Off, isGateClosed = true))
+        assertEquals("không đè lên screensaver", OverlayContent.None, content(ScreenStatus.Dreaming, isGateClosed = true))
+        tv.watch(NETFLIX, 5 * MIN)
+        assertEquals(1, (content(NETFLIX, isGateClosed = true) as OverlayContent.Reminder).stage)
     }
 
     @Test

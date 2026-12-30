@@ -13,7 +13,7 @@ ADB="${ADB:-$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/a
 
 [ $# -ge 1 ] || { sed -n '2,6p' "$0"; exit 2; }
 DEVICE="$1"
-MODE="${2:-$ROOT/app/build/outputs/apk/debug/app-debug.apk}"
+MODE="${2:-$ROOT/app/build/outputs/apk/release/app-release.apk}"
 
 [ -t 1 ] && color=1 || color=
 label() { [ -n "$color" ] && printf '\033[%sm%s\033[0m' "$1" "$2" || printf '%s' "$2"; }
@@ -45,6 +45,13 @@ if [ "$DEVICE" = auto ]; then
   ok "Tự tìm thấy tivi ở $DEVICE"
 fi
 
+# Tìm một chuỗi trong kết quả của lệnh trên tivi. Không nối thẳng vào grep -q: nó thoát sớm làm pipefail báo lỗi oan.
+tv_shows() {
+  local pattern="$1" output; shift
+  output="$(tv "$@")"
+  grep -q -e "$pattern" <<<"$output"
+}
+
 [[ "$DEVICE" == *:* ]] && "$ADB" connect "$DEVICE" >/dev/null
 [ "$("$ADB" -s "$DEVICE" get-state 2>/dev/null)" = device ] ||
   die "Không thấy $DEVICE. Kiểm tra gỡ lỗi USB và hộp thoại cho phép trên tivi."
@@ -69,7 +76,7 @@ if [ "$MODE" = --reset ]; then
   tv pm clear "$PKG" >/dev/null || die "Không xóa được dữ liệu"
   ok "Đã xóa PIN và dữ liệu"
 else
-  [ -f "$MODE" ] || die "Không có $MODE. Chạy ./gradlew assembleDebug trước."
+  [ -f "$MODE" ] || die "Không có $MODE. Chạy ./gradlew assembleRelease trước."
   "$ADB" -s "$DEVICE" install -r "$MODE" >/dev/null || die "Không cài được $MODE"
   version="$(tv dumpsys package "$PKG" | awk -F= '/versionName=/ && !v { v = $2 } END { print v }')"
   ok "Đã cài $(basename "$MODE"), bản $version"
@@ -77,7 +84,7 @@ else
 fi
 
 tv pm grant "$PKG" android.permission.WRITE_SECURE_SETTINGS
-tv dumpsys package "$PKG" | grep -q 'WRITE_SECURE_SETTINGS: granted=true' &&
+tv_shows 'WRITE_SECURE_SETTINGS: granted=true' dumpsys package "$PKG" &&
   ok "Quyền tự bật lại dịch vụ" || die "Không cấp được WRITE_SECURE_SETTINGS"
 
 # Riêng TCL: hệ thống từ chối mọi lần khởi động ngầm nếu thiếu quyền này, kể cả dịch vụ trợ năng,
@@ -95,9 +102,13 @@ else
   echo "        Permission Shield → Auto Launch Permission: tắt Auto manager, mở TV Reminder."
 fi
 
+# Mặc định tivi quên máy tính đã ghép nối nếu 7 ngày không kết nối, lúc đó quên PIN sẽ không còn đường gỡ.
+tv settings put global adb_allowed_connection_time 0
+ok "Tivi nhớ máy tính này, không hết hạn sau 7 ngày"
+
 # Là quản trị thiết bị thì hệ thống không cho gỡ. ADB không bỏ được quyền này, phải gỡ từ trong ứng dụng.
 tv dpm set-active-admin "$PKG/.service.UninstallGuard" >/dev/null 2>&1 || true
-if tv dumpsys device_policy | grep -q "$PKG/.service.UninstallGuard"; then
+if tv_shows "$PKG/.service.UninstallGuard" dumpsys device_policy; then
   ok "Chặn gỡ ứng dụng. Muốn gỡ thì mở TV Reminder, nhập PIN, chọn Gỡ ứng dụng này"
 else
   warn "Tivi không cho chặn gỡ ứng dụng, chỉ còn lớp hỏi PIN"
@@ -109,7 +120,7 @@ disable_service
 tv settings put secure enabled_accessibility_services "${others:+$others:}$SERVICE"
 tv settings put secure accessibility_enabled 1
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-  tv dumpsys accessibility | grep -A3 'Bound services' | grep -q 'TV Reminder' && bound=1 && break
+  tv_shows 'Service\[label=TV Reminder' dumpsys accessibility && bound=1 && break
   sleep 1
 done
 [ "${bound:-0}" = 1 ] && ok "Dịch vụ đang chạy. Lần đầu, mở TV Reminder trên tivi để đặt PIN; chưa có PIN thì chưa đếm giờ" ||

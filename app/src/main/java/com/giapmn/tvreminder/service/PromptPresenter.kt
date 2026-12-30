@@ -1,7 +1,6 @@
 package com.giapmn.tvreminder.service
 
 import android.accessibilityservice.AccessibilityService
-import android.view.KeyEvent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.giapmn.tvreminder.domain.ParentAction
@@ -41,32 +40,30 @@ class PromptPresenter(
         content.value = next
 
         if (next is OverlayContent.FullScreen) showPrompt(isScreenOn) else hidePrompt()
-        // Tắt màn hình thì gỡ luôn, để PIN gõ dở không còn đó khi bật lại.
-        if (next == OverlayContent.SettingsPin && isScreenOn) showSettingsPin() else settingsPin.hide()
+        if (next == OverlayContent.SettingsPin) showSettingsPin() else settingsPin.hide()
         if (next is OverlayContent.Warning) showWarning() else warning.hide()
 
         // HDMI và truyền hình không dừng được bằng phím pause, phải thoát hẳn ra.
-        if (next is OverlayContent.Lock && previous !is OverlayContent.Lock) {
-            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-        }
+        if (next is OverlayContent.Lock && previous !is OverlayContent.Lock) goHome()
     }
 
-    /** Màn hình đang bị che kín thì chỉ cho qua các phím cần để bấm nút. Trả về true nếu chặn phím. */
+    /** Trả về true nếu chặn phím. */
     fun interceptKey(keyCode: Int, isFirstPress: Boolean): Boolean {
-        val isCovering = prompt.isShown || settingsPin.isShown
-        if (!isCovering || keyCode in ALLOWED_KEYS) return false
-        if (isFirstPress) onBlockedKey(keyCode)
-        return true
+        val cover = when {
+            prompt.isShown -> Cover.PROMPT
+            settingsPin.isShown -> Cover.SETTINGS_PIN
+            else -> Cover.NONE
+        }
+        val verdict = judgeKey(keyCode, cover)
+        if (isFirstPress) {
+            if (verdict == KeyVerdict.SHOW_FIRST_PAGE) showFirstPage()
+            if (verdict == KeyVerdict.GO_HOME) goHome()
+        }
+        return verdict != KeyVerdict.PASS
     }
 
-    private fun onBlockedKey(keyCode: Int) {
-        if (settingsPin.isShown) {
-            val isLeaving = keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_HOME
-            if (isLeaving) service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-        } else if (keyCode == KeyEvent.KEYCODE_BACK) {
-            // Chỉ đi từ trang phụ huynh về lời nhắc, không bao giờ đóng được lời nhắc.
-            showFirstPage()
-        }
+    private fun goHome() {
+        service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
     }
 
     private fun showFirstPage() {
@@ -103,15 +100,5 @@ class PromptPresenter(
     private fun showWarning() = warning.show {
         val current by content.collectAsState()
         (current as? OverlayContent.Warning)?.let { WarningToast(it) }
-    }
-
-    private companion object {
-        /** Không cho BACK qua: Compose hiểu là rời khỏi nút, làm nút mất focus. */
-        val ALLOWED_KEYS = setOf(
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_POWER,
-        ) + (KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9)
     }
 }
