@@ -111,9 +111,11 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 
 ## Tiến độ (30/12/2026)
 
-- [ ] **Bước 0**: bản thử đã chạy trên máy ảo Google TV (Android 14). **Còn chờ kết quả trên tivi TCL thật** (`scripts/spike-check.sh`).
+- [x] **Bước 0**: đạt trên tivi TCL thật (che màn hình, tắt tiếng, chặn phím, tự chạy lại sau khi rút điện). Còn thử thêm, không chặn bước 2: để qua đêm, HDMI.
 - [x] **Bước 1**: `SessionEngine`, `PinGuard`, 43 unit test, đã review và sửa.
-- [ ] Bước 2 đến 5: chưa bắt đầu, chờ bước 0.
+- [x] **Bước 2**: dịch vụ, lớp phủ, dừng video, lưu trạng thái. 74 unit test, đã review và sửa, đã chạy trọn luồng trên máy ảo. Chưa chạy trên tivi thật vì chưa có PIN.
+- [x] **Bước 3**: PIN, menu phụ huynh, cài đặt, nhóm ứng dụng, lời nhắc riêng, hình minh họa, dòng kiểm tra dịch vụ. 91 unit test, đã review và sửa, đã chạy trên máy ảo. Chưa chạy trên tivi thật.
+- [ ] Bước 4 và 5: chưa bắt đầu. Tivi vẫn đang chạy bản thử của bước 0, chỉ ghi nhật ký, không khóa.
 
 ### Thay đổi so với kế hoạch, rút ra từ bản thử
 - `targetSdk` là 34: từ SDK 35, ứng dụng chạy nền không chiếm được audio focus.
@@ -122,6 +124,31 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 - `adb shell input` cũng không qua bộ lọc phím. Muốn thử chặn phím phải dùng điều khiển thật hoặc `uinput`.
 - `ClockReading.isAutoTime`: dịch vụ phải truyền vào giá trị `Settings.Global.AUTO_TIME`. Khi tắt giờ tự động, thời gian mất điện không được tính là nghỉ.
 
+### Kết quả trên tivi TCL (Smart TV Pro, G08, Android 14, bản UTT2.250416.001)
+- TCL chặn mọi lần khởi động ngầm, kể cả dịch vụ trợ năng (`TclAppBoot: forbid bind service`). Phải có `appops set <pkg> AUTO_START allow` **trước** khi bật dịch vụ. Tên `APP_AUTO_START` tìm được trên mạng không có trên máy này.
+- Trang Cài đặt → "Gỡ lỗi qua Wi-Fi" trả về `root = null`, không đọc được tên ứng dụng; màn hình chính thì đọc được. Chưa rõ lý do. Trang Cài đặt chính thì đọc được. Hiện `ForegroundTracker` giữ tên ứng dụng trước đó, nên bước 2 và 4 (hỏi PIN khi vào Cài đặt) cần cách nhận diện dự phòng.
+- Báo cáo `reports/spike-261230-2028.txt`, thử với YouTube:
+  - Đạt: đọc đúng `com.google.android.youtube.tv`; lớp phủ che kín; hết tiếng trong lúc che; về được màn hình chính khi lớp phủ còn hiện; gỡ lớp phủ thì có tiếng lại.
+  - Chặn được HOME, đổi nguồn vào (`TV_INPUT`) và một phím tắt (`BUTTON_3`). Tăng âm lượng thì bị tắt tiếng lại.
+  - Phím trợ lý không qua bộ lọc phím: trợ lý vẫn mở và bật micro khoảng 5 giây, nhưng nằm dưới lớp phủ.
+  - Tắt rồi bật màn hình 18 giây: dịch vụ vẫn chạy. Lúc màn hình tắt, tivi tự tắt tiếng rồi tự mở lại, nên bước 2 không được coi đó là do ứng dụng tắt.
+  - Màn hình nhắc vẽ lại đúng khi bấm nút (lần thử 20:38; lần đầu trả lời "không" nhưng nhật ký vẫn ghi đủ).
+- **Rút điện lần 1 (20:35): không đạt.** Bật lại thì TCL chặn cả dịch vụ lẫn `BootReceiver` vì `AUTO_START` về lại `ignore`. Lý do: đổi quyền chỉ nằm trong bộ nhớ, 30 phút sau mới ghi xuống ổ (`AppOpsCheckingServiceImpl.WRITE_DELAY`), mà tivi bị rút điện sau khoảng 10 phút. Đã sửa `setup-tv.sh`: gọi `cmd appops write-settings` ngay sau khi cấp. Đã kiểm bằng `read-settings`: đọc từ ổ ra `allow`. **Rút điện lần 2 (20:46): đạt**, dịch vụ tự kết nối ở giây thứ 32, `BootReceiver` nhận được `BOOT_COMPLETED` (`reports/spike-261230-2049.txt`).
+- `BootReceiver` không phải đường dự phòng trên TCL: mất `AUTO_START` thì nó cũng bị chặn.
+- Trong Safety Guard, bật lại công tắc "Auto manager" sẽ đặt lại quyền của mọi ứng dụng, phải chạy lại `setup-tv.sh`. Ghi vào README ở bước 5.
+- Chưa thử: để qua đêm, HDMI/truyền hình, hồ sơ trẻ em.
+
+### Ghi chú cho các bước sau
+- Bước 4 dùng lại `PinEntry` cho màn hình hỏi PIN khi vào Cài đặt. Con trỏ của `PinPad` cố ý đứng ở phím xóa: trẻ bấm OK liên tục không tạo ra PIN sai làm phụ huynh bị bắt chờ.
+- Ô nhập của Compose giữ phím lên/xuống, phải tự chuyển con trỏ (`MessagesPage.leaveWithArrows`).
+- Bước 5: trang chính của ứng dụng trên tivi TCL phải hiện đủ 3 dòng ✓. Tên quyền `android:auto_start` mới đọc được qua `adb shell appops get`, chưa đọc từ trong ứng dụng.
+- Bước 5: dùng bản release trên tivi thật (bản debug có lệnh `unlock` qua ADB). `spike-check.sh` cần `run-as` nên chỉ đọc được bản debug.
+- Cần thử trên tivi thật ở bước 5: mốc YouTube 30/35/40, tiếng có trở lại sau khi rút điện lúc đang khóa, HDMI, loa ngoài.
+
 ### Giới hạn đã biết
+- Đổi giới hạn lúc dịch vụ đang tắt: khi chạy lại, số phút đã xem được giữ nguyên và so với giới hạn mới.
+- Ổ của tivi lỗi, không ghi được: số lần nhập sai PIN không được lưu. Chỉ có dòng báo lỗi trong logcat.
+- Dịch vụ chạy lại đúng lúc screensaver đang bật: khoảng đó bị tính là xem cho tới khi screensaver tắt.
+- Trợ lý giọng nói vẫn nghe được lệnh khi tivi đang khóa, dù không hiện ra và không có tiếng.
 - Dịch vụ chết trong lúc trẻ đang xem, rồi tivi bị khởi động lại: cả khoảng đó bị tính là nghỉ, vì không có cách nào phân biệt với tivi tắt.
 - Đồng hồ đồng bộ trễ sau khi mất điện lâu: có thể mất tối đa 10 phút đã xem kể từ lúc bật máy.
