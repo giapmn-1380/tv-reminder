@@ -1,0 +1,24 @@
+[versions]
+agp = "8.12.1"
+kotlin = "2.2.10"
+tvMaterial = "1.1.0"
+activity = "1.12.4"
+lifecycle = "2.10.0"
+savedstate = "1.4.0"
+datastore = "1.2.1"
+coroutines = "1.10.2"
+junit = "4.13.2"
+
+[libraries]
+tv-material = { module = "androidx.tv:tv-material", version.ref = "tvMaterial" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+savedstate = { module = "androidx.savedstate:savedstate", version.ref = "savedstate" }
+datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
