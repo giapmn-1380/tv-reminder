@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // -PtimeScale=60: 1 phút giới hạn thành 1 giây, chỉ có tác dụng ở bản debug.
@@ -24,6 +25,8 @@ android {
     buildTypes {
         debug {
             buildConfigField("int", "TIME_SCALE", timeScale.get().toString())
+            // Để setup-tv.sh nhận ra và không lỡ cài bản chạy nhanh lên tivi thật.
+            if (timeScale.get() != 1) versionNameSuffix = "-x${timeScale.get()}"
         }
         release {
             // Cài qua ADB trong nhà, chưa cần khóa ký riêng.
@@ -53,7 +56,8 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.savedstate)
-    implementation(libs.datastore.preferences)
+    implementation(libs.datastore)
+    implementation(libs.serialization.json)
     implementation(libs.coroutines.android)
 
     testImplementation(libs.junit)

@@ -10,17 +10,16 @@ import kotlinx.coroutines.withContext
  * đến trễ và sai thứ tự: về màn hình chính rồi mà vẫn báo ứng dụng cũ.
  */
 class ForegroundTracker(private val service: AccessibilityService) {
-    private var lastKnown: String? = null
+    private val resolver = FrontAppResolver()
 
     /** Đọc `root` là gọi sang tiến trình khác, ứng dụng treo sẽ làm đứng theo nên không chạy ở luồng chính. */
     suspend fun current(): String? {
-        val found = withContext(Dispatchers.IO) {
-            service.windows
+        val (windowId, packageName) = withContext(Dispatchers.IO) {
+            val top = service.windows
                 .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
                 .maxByOrNull { it.layer }
-                ?.root?.packageName?.toString()
+            top?.id to top?.root?.packageName?.toString()
         }
-        if (found != null) lastKnown = found
-        return lastKnown
+        return resolver.resolve(windowId, packageName)
     }
 }

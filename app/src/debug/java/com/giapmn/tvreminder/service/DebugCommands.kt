@@ -7,9 +7,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 
-/** Điều khiển bản thử qua `adb shell am broadcast`. Chỉ tiến trình có quyền DUMP (adb shell) gửi được. */
-object SpikeCommands {
-    private const val ACTION = "com.giapmn.tvreminder.SPIKE"
+/** Điều khiển bản debug qua `adb shell am broadcast`. Chỉ tiến trình có quyền DUMP (adb shell) gửi được. */
+object DebugCommands {
+    private const val ACTION = "com.giapmn.tvreminder.DEBUG"
     private var receiver: BroadcastReceiver? = null
 
     fun register(context: Context, onCommand: (String) -> Unit) {

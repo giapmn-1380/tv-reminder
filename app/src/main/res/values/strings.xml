@@ -2,4 +2,76 @@
 <resources>
     <string name="app_name">TV Reminder</string>
     <string name="service_description">Đếm thời gian xem tivi, hiện màn hình nhắc nghỉ và khóa tivi khi xem quá giờ. Chỉ đọc tên ứng dụng đang mở, không đọc nội dung màn hình.</string>
+
+    <string name="duration_hours">%1$d giờ</string>
+    <string name="duration_minutes">%1$d phút</string>
+    <string name="duration_seconds">%1$d giây</string>
+
+    <string name="warning_youtube">Còn %1$s nữa là hết giờ xem YouTube</string>
+    <string name="warning_tv">Còn %1$s nữa là hết giờ xem tivi</string>
+
+    <string name="reminder_title">Mình nghỉ mắt một chút nhé!</string>
+    <string name="reminder_watched_youtube">Con đã xem YouTube %1$s rồi</string>
+    <string name="reminder_watched_tv">Con đã xem tivi %1$s rồi</string>
+    <string name="reminder_count">Nhắc lần %1$d</string>
+    <string name="reminder_last">Nhắc lần %1$d, lần sau tivi sẽ khóa</string>
+    <string name="reminder_rest_hint">Nghỉ thêm %1$s là được xem lại từ đầu</string>
+    <string name="skip_wait">Chờ %1$d giây</string>
+    <string name="skip_ready">Xem thêm %1$s</string>
+
+    <string name="lock_title_youtube">Hết giờ xem YouTube rồi!</string>
+    <string name="lock_title_tv">Hết giờ xem tivi rồi!</string>
+    <string name="lock_suggestion">Con uống nước, vận động hoặc chơi trò khác nhé</string>
+    <string name="lock_countdown_hint">Tivi sẽ tự mở lại khi hết giờ nghỉ</string>
+
+    <string name="parent">Phụ huynh</string>
+    <string name="back">Quay lại</string>
+    <string name="save">Lưu</string>
+
+    <string name="pin_title">Nhập PIN của phụ huynh</string>
+    <string name="pin_settings_hint">Cài đặt chỉ dành cho phụ huynh</string>
+    <string name="pin_wrong">PIN chưa đúng, còn %1$d lần thử</string>
+    <string name="pin_blocked">Sai quá nhiều lần, chờ %1$s rồi thử lại</string>
+    <string name="pin_new_title">Đặt PIN gồm 4 số</string>
+    <string name="pin_new_hint">PIN dùng để mở khóa tivi và vào cài đặt</string>
+    <string name="pin_repeat_title">Nhập lại PIN lần nữa</string>
+    <string name="pin_mismatch">Hai lần nhập khác nhau, hãy đặt lại</string>
+
+    <string name="parent_menu_title">Phụ huynh muốn làm gì?</string>
+    <string name="action_unlock">Đếm lại từ đầu</string>
+    <string name="action_bonus">Cho xem thêm %1$s</string>
+    <string name="action_pause">Tạm tắt giới hạn %1$s</string>
+    <string name="action_pause_until_off">Tạm tắt đến khi tắt tivi</string>
+
+    <string name="settings_pause">Tạm tắt hoặc đếm lại</string>
+    <string name="settings_limits">Giới hạn thời gian</string>
+    <string name="settings_apps">Ứng dụng tính giờ</string>
+    <string name="settings_messages">Lời nhắc</string>
+    <string name="settings_new_pin">Đổi PIN</string>
+
+    <string name="summary_not_running">Chưa đếm giờ vì dịch vụ chưa chạy</string>
+    <string name="summary_watched">Phiên này đã xem tivi %1$s, trong đó YouTube %2$s</string>
+    <string name="summary_paused">Đang tạm tắt giới hạn, còn %1$s</string>
+    <string name="summary_paused_until_off">Đang tạm tắt giới hạn đến khi tắt tivi</string>
+
+    <string name="check_service">Dịch vụ đếm giờ đang chạy</string>
+    <string name="check_self_repair">Có quyền tự bật lại dịch vụ</string>
+    <string name="check_auto_start">Được tự khởi động cùng tivi</string>
+    <string name="check_fix_hint">Mục có dấu ✗ chưa sẵn sàng. Hãy chạy lại scripts/setup-tv.sh trên máy tính.</string>
+
+    <string name="limit_tv">Giới hạn xem tivi</string>
+    <string name="limit_youtube">Giới hạn xem YouTube</string>
+    <string name="limit_interval">Khoảng cách giữa các lần nhắc</string>
+    <string name="limit_rest">Thời gian nghỉ để xem lại</string>
+    <string name="limits_hint">Lưu xong thì phiên xem đếm lại từ đầu</string>
+
+    <string name="apps_hint">Bấm OK để đổi nhóm. Ứng dụng “Không tính giờ” không bị nhắc, ví dụ ứng dụng nghe nhạc.</string>
+    <string name="apps_loading">Đang tải danh sách…</string>
+    <string name="category_tv">Tivi</string>
+    <string name="category_youtube">YouTube</string>
+    <string name="category_ignored">Không tính giờ</string>
+
+    <string name="message_reminder">Khi nhắc</string>
+    <string name="message_lock">Khi khóa</string>
+    <string name="messages_hint">Để trống thì dùng câu mặc định</string>
 </resources>

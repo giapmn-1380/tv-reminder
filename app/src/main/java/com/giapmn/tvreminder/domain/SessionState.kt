@@ -1,11 +1,16 @@
 package com.giapmn.tvreminder.domain
 
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class AppCategory { TV, YOUTUBE, IGNORED }
 
 /**
  * Một thời điểm đo bằng cả hai đồng hồ. [elapsedMs] không chỉnh tay được nhưng về 0 khi khởi động lại,
  * nên chỉ so sánh được giữa hai lần đo có cùng [bootId].
  */
+@Serializable
 data class ClockReading(
     val elapsedMs: Long,
     val wallMs: Long,
@@ -33,8 +38,10 @@ sealed interface ScreenStatus {
 }
 
 /** Việc đang diễn ra kể từ lần đo gần nhất, quyết định khoảng thời gian kế tiếp được tính vào đâu. */
+@Serializable
 enum class Activity { WATCHING_TV, WATCHING_YOUTUBE, PROMPTED, AWAY, NEUTRAL }
 
+@Serializable
 data class UsageMeter(
     val usedMs: Long = 0,
     /** Phần phụ huynh cho thêm, cộng vào giới hạn. */
@@ -42,11 +49,13 @@ data class UsageMeter(
     val acknowledgedStage: Int = 0,
 )
 
+@Serializable
 data class Prompt(val stage: Int, val reason: AppCategory) {
     val isLock: Boolean get() = stage >= LimitConfig.LOCK_STAGE
 }
 
 /** Khoảng tivi mất điện hoặc khởi động lại, đo bằng giờ hệ thống nên phải chờ đồng hồ đồng bộ xong. */
+@Serializable
 data class PowerGap(
     val offSinceWallMs: Long,
     val restBeforeMs: Long,
@@ -54,13 +63,20 @@ data class PowerGap(
     val watchedSinceBoot: Boolean = false,
 )
 
+@Serializable
 sealed interface Exemption {
     val bootId: Int
 
+    @Serializable
+    @SerialName("timed")
     data class Timed(val untilElapsedMs: Long, override val bootId: Int) : Exemption
+
+    @Serializable
+    @SerialName("untilScreenOff")
     data class UntilScreenOff(override val bootId: Int) : Exemption
 }
 
+@Serializable
 data class SessionState(
     val lastReading: ClockReading? = null,
     val lastActivity: Activity = Activity.NEUTRAL,

@@ -5,7 +5,9 @@ import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class PinAttempts(
     val failures: Int = 0,
     val lastFailureElapsedMs: Long = 0,
@@ -26,6 +28,9 @@ object PinGuard {
     fun recordFailure(attempts: PinAttempts, now: ClockReading): PinAttempts =
         if (remainingWaitMs(attempts, now) > 0) attempts
         else PinAttempts(attempts.failures + 1, now.elapsedMs, now.bootId)
+
+    /** Số lần còn được nhập sai trước khi phải chờ. */
+    fun triesLeft(attempts: PinAttempts): Int = FAILURES_PER_BLOCK - attempts.failures % FAILURES_PER_BLOCK
 
     /** Khởi động lại không rút ngắn được: thời gian chờ tính lại từ lúc bật máy. */
     fun remainingWaitMs(attempts: PinAttempts, now: ClockReading): Long {

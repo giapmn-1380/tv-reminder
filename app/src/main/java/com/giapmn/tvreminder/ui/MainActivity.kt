@@ -1,32 +1,31 @@
 package com.giapmn.tvreminder.ui
 
-import android.provider.Settings
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.giapmn.tvreminder.ui.settings.SettingsScreen
 
+/** Màn hình cài đặt cho phụ huynh. Rời đi là phải nhập PIN lại. */
 class MainActivity : ComponentActivity() {
-    override fun onResume() {
-        super.onResume()
-        val enabled = Settings.Secure
-            .getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            .orEmpty()
-            .contains(packageName)
+    private var isUnlocked by mutableStateOf(false)
+    private var visit by mutableIntStateOf(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         setContent {
-            Box(Modifier.fillMaxSize().background(Color(0xFF1B2A4A)), Alignment.Center) {
-                Text(
-                    if (enabled) "Dịch vụ đang bật" else "Dịch vụ chưa bật, hãy chạy scripts/setup-tv.sh",
-                    color = Color.White,
-                    fontSize = 32.sp,
-                )
-            }
+            // Mỗi lần mở là một màn hình mới, để PIN gõ dở không nằm lại cho người sau gõ tiếp.
+            key(visit) { SettingsScreen(isUnlocked, onUnlock = { isUnlocked = true }) }
         }
+    }
+
+    override fun onStop() {
+        isUnlocked = false
+        visit++
+        super.onStop()
     }
 }

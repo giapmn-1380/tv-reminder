@@ -5,12 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 
-/** Bản thử của bước 0: ghi lại tivi có báo khởi động xong không, và khi đó dịch vụ còn được bật không. */
+/** Ghi lại lúc khởi động xong dịch vụ còn được bật không. Bước 4 sẽ bật lại nếu đã bị tắt. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val enabled = Settings.Secure
             .getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        SpikeLog(context).write("BOOT_COMPLETED enabledServices=$enabled")
+        EventLog(context, AndroidClock(context.contentResolver).bootId).write("BOOT_COMPLETED enabledServices=$enabled")
     }
 }

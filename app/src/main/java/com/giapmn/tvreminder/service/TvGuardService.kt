@@ -1,143 +1,180 @@
 package com.giapmn.tvreminder.service
 
 import android.accessibilityservice.AccessibilityService
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.os.PowerManager
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityWindowInfo
-import com.giapmn.tvreminder.ui.SpikeOverlay
+import com.giapmn.tvreminder.BuildConfig
+import com.giapmn.tvreminder.data.ConfigStore
+import com.giapmn.tvreminder.data.SessionStore
+import com.giapmn.tvreminder.domain.AppClassifier
+import com.giapmn.tvreminder.domain.GuardConfig
+import com.giapmn.tvreminder.domain.LimitConfig
+import com.giapmn.tvreminder.domain.ParentAction
+import com.giapmn.tvreminder.domain.SessionEngine
+import com.giapmn.tvreminder.domain.SessionState
+import com.giapmn.tvreminder.ui.overlay.OverlayContent
+import com.giapmn.tvreminder.ui.overlay.PromptSettings
+import com.giapmn.tvreminder.ui.overlay.overlayContentOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-/** Bản thử của bước 0: chưa đếm giờ, chỉ ghi lại những gì tivi cho phép làm. */
+/**
+ * Lõi của ứng dụng: mỗi giây xem ứng dụng nào ở phía trước, đưa cho [SessionEngine] tính giờ rồi vẽ kết quả.
+ * Là dịch vụ trợ năng vì chỉ loại này vẽ đè được lên mọi thứ, chặn được phím và tự chạy lại sau khi bật máy.
+ */
 class TvGuardService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val log by lazy { SpikeLog(this) }
+    private val clock by lazy { AndroidClock(contentResolver) }
+    private val log by lazy { EventLog(this, clock.bootId) }
     private val playback by lazy { PlaybackController(this) }
-    private val overlay by lazy { OverlayWindow(this) }
+    private val configStore by lazy { ConfigStore(this) }
+    private val presenter by lazy {
+        PromptPresenter(
+            this,
+            playback,
+            onSkip = { change("skip") { it.skip() } },
+            checkPin = { pin -> configStore.checkPin(pin, clock.now()).also { log.write("PIN $it") } },
+            onParentAction = ::perform,
+        )
+    }
     private val foreground by lazy { ForegroundTracker(this) }
-    private val power by lazy { getSystemService(PowerManager::class.java) }
-    private var frontPackage: String? = null
-
-    private val screenReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            log.write("SCREEN ${intent.action?.substringAfterLast('.')}")
+    private val screen by lazy {
+        ScreenMonitor(this) { event ->
+            log.write("SCREEN $event")
+            scope.launch { refresh() }
         }
     }
+
+    private var loop: Job? = null
+    private var session: SessionController? = null
+    private var config = GuardConfig()
+    private var classifier = AppClassifier(ownPackage = "")
+    private var frontPackage: String? = null
+    private var lastHeartbeatMs = 0L
 
     override fun onServiceConnected() {
+        if (loop != null) return
         log.write("SERVICE connected")
-        registerReceiver(
-            screenReceiver,
-            IntentFilter().apply {
-                addAction(Intent.ACTION_SCREEN_ON)
-                addAction(Intent.ACTION_SCREEN_OFF)
-                addAction(Intent.ACTION_DREAMING_STARTED)
-                addAction(Intent.ACTION_DREAMING_STOPPED)
-            },
-        )
-        SpikeCommands.register(this, ::runCommand)
-        scope.launch {
-            while (true) {
-                delay(HEARTBEAT_MS)
-                log.write("HEARTBEAT front=$frontPackage screenOn=${power.isInteractive} ${playback.describe()}")
+        loop = scope.launch {
+            applyConfig(configStore.config.first())
+            val store = SessionStore(this@TvGuardService)
+            session = SessionController(scaledLimits(), store.load(), clock::now) { state ->
+                scope.launch { store.save(state) }
             }
-        }
-        scope.launch {
+            screen.start()
+            DebugCommands.register(this@TvGuardService, ::runDebugCommand)
+            launch { configStore.config.collect(::applyConfig) }
+            launch { GuardLink.actions.collect(::perform) }
+            refresh()
             while (true) {
                 delay(TICK_MS)
-                if (power.isInteractive) tick()
+                // Tắt màn hình thì thôi: lúc bật lại sẽ tính cả khoảng đó một lần, đỡ ghi ổ suốt đêm.
+                if (screen.isOn) refresh()
             }
         }
     }
 
-    private suspend fun tick() {
-        val front = foreground.current()
-        if (front != frontPackage) {
-            frontPackage = front
-            log.write("FRONT $front")
-        }
-        if (overlay.isShown && playback.keepSilent()) log.write("MUTED again ${playback.describe()}")
+    private fun scaledLimits(): LimitConfig = config.limits.acceleratedBy(BuildConfig.TIME_SCALE)
+
+    private fun applyConfig(next: GuardConfig) {
+        config = next
+        classifier = AppClassifier(ownPackage = packageName, overrides = next.appCategories)
+        val limits = scaledLimits()
+        presenter.configure(PromptSettings(limits, next.reminderMessage, next.lockMessage))
+        if (session?.limits != limits) change("limits") { it.changeLimits(limits) }
+    }
+
+    private suspend fun refresh() {
+        val front = if (screen.isOn) foreground.current() else frontPackage
+        val session = session ?: return
+        if (front != frontPackage) log.write("FRONT $front")
+        frontPackage = front
+
+        // Hỏi lại màn hình sau khi đọc xong ứng dụng: tivi có thể vừa tắt trong lúc chờ.
+        val status = screen.statusWith(classifier.categoryOf(front))
+        val before = session.state.value
+        if (config.isActive) session.update(status)
+        draw(before)
+    }
+
+    private fun draw(before: SessionState) {
+        val session = session ?: return
+        val state = session.state.value
+        GuardLink.session.value = state
+        if (state.prompt != before.prompt) log.write("PROMPT ${state.prompt} ${describe(state)}")
+        val status = screen.statusWith(classifier.categoryOf(frontPackage))
+        val content =
+            if (config.isActive) overlayContentOf(state, status, session.engine, session.limits) else OverlayContent.None
+        presenter.render(content, screen.isOn)
+
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastHeartbeatMs < HEARTBEAT_MS) return
+        lastHeartbeatMs = now
+        log.write("HEARTBEAT ${describe(state)}")
+    }
+
+    private fun perform(action: ParentAction) = change("parent $action") { it.perform(action) }
+
+    private fun change(name: String, action: (SessionController) -> Unit) {
+        val session = session ?: return
+        log.write("CHANGE $name")
+        val before = session.state.value
+        action(session)
+        draw(before)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (!overlay.isShown) return false
-        val blocked = event.keyCode !in ALLOWED_KEYS
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            log.write("KEY ${KeyEvent.keyCodeToString(event.keyCode)} blocked=$blocked")
+        val isBlocked = presenter.isCoveringScreen && event.keyCode !in ALLOWED_KEYS
+        if (isBlocked && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (event.keyCode == KeyEvent.KEYCODE_BACK) presenter.goBack()
+            log.write("KEY ${KeyEvent.keyCodeToString(event.keyCode)} blocked")
         }
-        return blocked
+        return isBlocked
     }
 
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
         log.write("SERVICE destroyed")
-        overlay.hide()
-        playback.restore()
-        SpikeCommands.unregister(this)
-        unregisterReceiver(screenReceiver)
+        GuardLink.session.value = null
+        if (session != null) {
+            screen.stop()
+            DebugCommands.unregister(this)
+        }
+        presenter.close()
         scope.cancel()
         super.onDestroy()
     }
 
-    private fun runCommand(command: String) {
+    private fun runDebugCommand(command: String) {
         when (command) {
-            "show" -> {
-                log.write("SHOW before: ${playback.describe()}")
-                overlay.show { SpikeOverlay(onButton = { log.write("BUTTON $it") }) }
-                log.write("SHOW after: ${playback.silence()}")
-                scope.launch {
-                    delay(SETTLE_MS)
-                    log.write("SHOW settled: ${playback.describe()}")
-                }
-            }
-            "hide" -> {
-                overlay.hide()
-                playback.restore()
-                log.write("HIDE ${playback.describe()}")
-            }
-            "home" -> log.write("HOME performed=${performGlobalAction(GLOBAL_ACTION_HOME)}")
-            "status" -> scope.launch { logWindows() }
-            else -> log.write("UNKNOWN $command")
+            "unlock" -> perform(ParentAction.UNLOCK)
+            "status" -> session?.state?.value?.let { log.write("STATUS ${it.prompt} ${describe(it)}") }
         }
     }
 
-    private suspend fun logWindows() {
-        val summary = withContext(Dispatchers.IO) {
-            windows.joinToString { "${typeName(it.type)}#${it.layer}:${it.root?.packageName}" }
-        }
-        log.write("STATUS front=$frontPackage windows=[$summary] ${playback.describe()}")
-    }
-
-    private fun typeName(type: Int) = when (type) {
-        AccessibilityWindowInfo.TYPE_APPLICATION -> "app"
-        AccessibilityWindowInfo.TYPE_SYSTEM -> "system"
-        AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY -> "overlay"
-        AccessibilityWindowInfo.TYPE_INPUT_METHOD -> "ime"
-        else -> "type$type"
-    }
+    private fun describe(state: SessionState): String =
+        "front=$frontPackage screenOn=${screen.isOn} tv=${state.tv.usedMs / 1000}s " +
+            "youtube=${state.youtube.usedMs / 1000}s rested=${state.restedMs / 1000}s ${playback.describe()}"
 
     private companion object {
-        const val HEARTBEAT_MS = 60_000L
-        const val SETTLE_MS = 2_000L
         const val TICK_MS = 1_000L
+        const val HEARTBEAT_MS = 10 * 60_000L
+        /** Không cho BACK qua: Compose hiểu là rời khỏi nút, làm nút mất focus. [PromptPresenter.goBack] lo phím này. */
         val ALLOWED_KEYS = setOf(
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_POWER,
+            KeyEvent.KEYCODE_POWER,
         ) + (KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9)
     }
 }
