@@ -13,7 +13,10 @@ sealed interface OverlayContent {
     /** Báo nhỏ ở góc, không chặn phím. */
     data class Warning(val reason: AppCategory, val leftMs: Long) : OverlayContent
 
-    /** Che kín màn hình. */
+    /** Hỏi PIN trước khi cho vào Cài đặt của tivi. */
+    data object SettingsPin : OverlayContent
+
+    /** Che kín màn hình để nhắc hoặc khóa. */
     sealed interface FullScreen : OverlayContent {
         val reason: AppCategory
         val restLeftMs: Long

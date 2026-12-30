@@ -76,10 +76,17 @@ private fun UnlockedSettings(config: GuardConfig, update: ((GuardConfig) -> Guar
     BackHandler(enabled = page != SettingsPage.HOME, onBack = goHome)
 
     when (page) {
-        SettingsPage.HOME -> HomePage(session, lastPage, SystemClock.elapsedRealtime()) {
-            lastPage = it
-            page = it
-        }
+        SettingsPage.HOME -> HomePage(
+            session,
+            lastPage,
+            SystemClock.elapsedRealtime(),
+            config.isSettingsGuarded,
+            onOpen = {
+                lastPage = it
+                page = it
+            },
+            onToggleSettingsGuard = { update { it.copy(isSettingsGuarded = !it.isSettingsGuarded) } },
+        )
         SettingsPage.PAUSE -> ParentMenu(
             // Cùng thang thời gian với dịch vụ, kể cả ở bản chạy nhanh.
             limits = config.limits.acceleratedBy(BuildConfig.TIME_SCALE),

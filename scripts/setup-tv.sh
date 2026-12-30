@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Cài TV Reminder lên tivi và cấp quyền qua ADB.
 #   scripts/setup-tv.sh <thiết bị> [đường dẫn APK]
-#   scripts/setup-tv.sh <thiết bị> --reset     xóa PIN và dữ liệu, bật lại dịch vụ
-# <thiết bị> là serial trong `adb devices`, hoặc IP:cổng khi dùng gỡ lỗi không dây.
+#   scripts/setup-tv.sh <thiết bị> --reset     quên PIN: xóa PIN và dữ liệu, bật lại dịch vụ
+# <thiết bị> là serial trong `adb devices`, hoặc IP:cổng khi dùng gỡ lỗi không dây, hoặc auto để tự tìm tivi
+# đã ghép nối trong mạng nội bộ (chỉ trên macOS). Dùng auto khi quên PIN, vì Cài đặt cũng bị hỏi PIN.
 set -euo pipefail
 
 PKG=com.giapmn.tvreminder
@@ -10,7 +11,7 @@ SERVICE="$PKG/$PKG.service.TvGuardService"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ADB="${ADB:-$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")}"
 
-[ $# -ge 1 ] || { sed -n '2,5p' "$0"; exit 2; }
+[ $# -ge 1 ] || { sed -n '2,6p' "$0"; exit 2; }
 DEVICE="$1"
 MODE="${2:-$ROOT/app/build/outputs/apk/debug/app-debug.apk}"
 
@@ -20,6 +21,29 @@ ok()   { echo "  $(label 32 OK)     $1"; }
 warn() { echo "  $(label 33 'CHÚ Ý')  $1"; }
 die()  { echo "  $(label 31 LỖI)    $1" >&2; exit 1; }
 tv()   { "$ADB" -s "$DEVICE" shell "$@" </dev/null | tr -d '\r'; }
+
+# In ra tên các thiết bị đang bật gỡ lỗi không dây. dns-sd không tự dừng nên phải ngắt.
+browse() {
+  local pid
+  dns-sd "$@" >"$found" 2>/dev/null & pid=$!
+  sleep 3
+  kill "$pid" 2>/dev/null && wait "$pid" 2>/dev/null || true
+}
+if [ "$DEVICE" = auto ]; then
+  command -v dns-sd >/dev/null || die "Chế độ auto cần macOS. Hãy ghi IP:cổng."
+  found="$(mktemp)"
+  trap 'rm -f "$found"' EXIT
+  browse -B _adb-tls-connect._tcp local.
+  names="$(awk '$2 == "Add" { print $NF }' "$found" | sort -u)"
+  [ -n "$names" ] || die "Không tìm thấy tivi. Tivi phải đang bật, cùng mạng và bật gỡ lỗi không dây."
+  [ "$(wc -l <<<"$names")" -eq 1 ] || die "Có nhiều thiết bị bật gỡ lỗi không dây, hãy ghi IP:cổng của tivi."
+  browse -L "$names" _adb-tls-connect._tcp local.
+  DEVICE="$(sed -nE 's/.*can be reached at (.*)\.:([0-9]+) .*/\1:\2/p' "$found" | head -1)"
+  [ -n "$DEVICE" ] || die "Tìm thấy tivi nhưng không đọc được địa chỉ, hãy thử lại."
+  "$ADB" connect "$DEVICE" >/dev/null
+  [ "$(tv cmd package has-feature android.software.leanback)" = true ] || die "$DEVICE không phải tivi."
+  ok "Tự tìm thấy tivi ở $DEVICE"
+fi
 
 [[ "$DEVICE" == *:* ]] && "$ADB" connect "$DEVICE" >/dev/null
 [ "$("$ADB" -s "$DEVICE" get-state 2>/dev/null)" = device ] ||
@@ -69,6 +93,14 @@ if [ -n "$autostart" ]; then
 else
   warn "Tivi không có quyền tự khởi động riêng. Nếu có ứng dụng Safety Guard, vào"
   echo "        Permission Shield → Auto Launch Permission: tắt Auto manager, mở TV Reminder."
+fi
+
+# Là quản trị thiết bị thì hệ thống không cho gỡ. ADB không bỏ được quyền này, phải gỡ từ trong ứng dụng.
+tv dpm set-active-admin "$PKG/.service.UninstallGuard" >/dev/null 2>&1 || true
+if tv dumpsys device_policy | grep -q "$PKG/.service.UninstallGuard"; then
+  ok "Chặn gỡ ứng dụng. Muốn gỡ thì mở TV Reminder, nhập PIN, chọn Gỡ ứng dụng này"
+else
+  warn "Tivi không cho chặn gỡ ứng dụng, chỉ còn lớp hỏi PIN"
 fi
 
 # Nối vào danh sách sẵn có, không ghi đè dịch vụ trợ năng khác đang dùng.

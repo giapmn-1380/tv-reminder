@@ -13,6 +13,7 @@ import com.giapmn.tvreminder.domain.LimitConfig
 import com.giapmn.tvreminder.domain.ParentAction
 import com.giapmn.tvreminder.domain.SessionEngine
 import com.giapmn.tvreminder.domain.SessionState
+import com.giapmn.tvreminder.domain.SettingsGate
 import com.giapmn.tvreminder.ui.overlay.OverlayContent
 import com.giapmn.tvreminder.ui.overlay.PromptSettings
 import com.giapmn.tvreminder.ui.overlay.overlayContentOf
@@ -42,6 +43,10 @@ class TvGuardService : AccessibilityService() {
             onSkip = { change("skip") { it.skip() } },
             checkPin = { pin -> configStore.checkPin(pin, clock.now()).also { log.write("PIN $it") } },
             onParentAction = ::perform,
+            onSettingsPinPass = {
+                gate.grant()
+                session?.state?.value?.let(::draw)
+            },
         )
     }
     private val foreground by lazy { ForegroundTracker(this) }
@@ -52,6 +57,7 @@ class TvGuardService : AccessibilityService() {
         }
     }
 
+    private val gate = SettingsGate()
     private var loop: Job? = null
     private var session: SessionController? = null
     private var config = GuardConfig()
@@ -96,6 +102,7 @@ class TvGuardService : AccessibilityService() {
         val session = session ?: return
         if (front != frontPackage) log.write("FRONT $front")
         frontPackage = front
+        gate.update(front, screen.isOn)
 
         // Hỏi lại màn hình sau khi đọc xong ứng dụng: tivi có thể vừa tắt trong lúc chờ.
         val status = screen.statusWith(classifier.categoryOf(front))
@@ -109,15 +116,20 @@ class TvGuardService : AccessibilityService() {
         val state = session.state.value
         GuardLink.session.value = state
         if (state.prompt != before.prompt) log.write("PROMPT ${state.prompt} ${describe(state)}")
-        val status = screen.statusWith(classifier.categoryOf(frontPackage))
-        val content =
-            if (config.isActive) overlayContentOf(state, status, session.engine, session.limits) else OverlayContent.None
-        presenter.render(content, screen.isOn)
+        presenter.render(contentFor(session), screen.isOn)
 
         val now = SystemClock.elapsedRealtime()
         if (now - lastHeartbeatMs < HEARTBEAT_MS) return
         lastHeartbeatMs = now
         log.write("HEARTBEAT ${describe(state)}")
+    }
+
+    private fun contentFor(session: SessionController): OverlayContent {
+        if (!config.isActive) return OverlayContent.None
+        val status = screen.statusWith(classifier.categoryOf(frontPackage))
+        val content = overlayContentOf(session.state.value, status, session.engine, session.limits)
+        val needsPin = config.isSettingsGuarded && gate.isClosed
+        return if (needsPin && content !is OverlayContent.FullScreen) OverlayContent.SettingsPin else content
     }
 
     private fun perform(action: ParentAction) = change("parent $action") { it.perform(action) }
@@ -130,14 +142,16 @@ class TvGuardService : AccessibilityService() {
         draw(before)
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent) = Unit
+    /** Không chờ tới nhịp sau: một giây là đủ để bấm OK trong hộp thoại gỡ ứng dụng. */
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        val source = event.packageName?.toString() ?: return
+        if (gate.isProtected(source)) scope.launch { refresh() }
+    }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        val isBlocked = presenter.isCoveringScreen && event.keyCode !in ALLOWED_KEYS
-        if (isBlocked && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            if (event.keyCode == KeyEvent.KEYCODE_BACK) presenter.goBack()
-            log.write("KEY ${KeyEvent.keyCodeToString(event.keyCode)} blocked")
-        }
+        val isFirstPress = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0
+        val isBlocked = presenter.interceptKey(event.keyCode, isFirstPress)
+        if (isBlocked && isFirstPress) log.write("KEY ${KeyEvent.keyCodeToString(event.keyCode)} blocked")
         return isBlocked
     }
 
@@ -169,12 +183,5 @@ class TvGuardService : AccessibilityService() {
     private companion object {
         const val TICK_MS = 1_000L
         const val HEARTBEAT_MS = 10 * 60_000L
-        /** Không cho BACK qua: Compose hiểu là rời khỏi nút, làm nút mất focus. [PromptPresenter.goBack] lo phím này. */
-        val ALLOWED_KEYS = setOf(
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_POWER,
-        ) + (KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9)
     }
 }

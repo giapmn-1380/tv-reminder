@@ -1,14 +1,12 @@
 package com.giapmn.tvreminder.service
 
-import android.Manifest
 import android.app.AppOpsManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Process
 
 /** Một điều kiện để ứng dụng chạy bền trên tivi; điều kiện nào hỏng thì chạy lại `scripts/setup-tv.sh`. */
 data class SetupCheck(val item: Item, val isOk: Boolean) {
-    enum class Item { SERVICE, SELF_REPAIR, AUTO_START }
+    enum class Item { SERVICE, SELF_REPAIR, AUTO_START, UNINSTALL_GUARD }
 
     companion object {
         /** Quyền riêng của TCL: thiếu nó thì sau khi rút điện dịch vụ không tự chạy lại. */
@@ -16,11 +14,9 @@ data class SetupCheck(val item: Item, val isOk: Boolean) {
 
         fun readAll(context: Context, isServiceRunning: Boolean): List<SetupCheck> = listOfNotNull(
             SetupCheck(Item.SERVICE, isServiceRunning),
-            SetupCheck(
-                Item.SELF_REPAIR,
-                context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED,
-            ),
+            SetupCheck(Item.SELF_REPAIR, ServiceSwitch(context).canChange),
             isAutoStartAllowed(context)?.let { SetupCheck(Item.AUTO_START, it) },
+            SetupCheck(Item.UNINSTALL_GUARD, UninstallGuard.isActive(context)),
         )
 
         /** null khi tivi không phải TCL nên không có quyền này. */

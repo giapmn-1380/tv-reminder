@@ -13,6 +13,8 @@ data class GuardConfig(
     /** Để trống thì dùng câu mặc định. */
     val reminderMessage: String = "",
     val lockMessage: String = "",
+    /** Hỏi PIN khi mở Cài đặt của tivi, xem [SettingsGate]. */
+    val isSettingsGuarded: Boolean = true,
 ) {
     /** Chưa đặt PIN thì chưa đếm giờ: khóa mà không ai mở được còn tệ hơn là chưa khóa. */
     val isActive: Boolean get() = pinHash != null
