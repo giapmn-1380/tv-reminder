@@ -115,7 +115,8 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 - [x] **Bước 1**: `SessionEngine`, `PinGuard`, 43 unit test, đã review và sửa.
 - [x] **Bước 2**: dịch vụ, lớp phủ, dừng video, lưu trạng thái. 74 unit test, đã review và sửa, đã chạy trọn luồng trên máy ảo. Chưa chạy trên tivi thật vì chưa có PIN.
 - [x] **Bước 3**: PIN, menu phụ huynh, cài đặt, nhóm ứng dụng, lời nhắc riêng, hình minh họa, dòng kiểm tra dịch vụ. 91 unit test, đã review và sửa, đã chạy trên máy ảo. Chưa chạy trên tivi thật.
-- [ ] Bước 4 và 5: chưa bắt đầu. Tivi vẫn đang chạy bản thử của bước 0, chỉ ghi nhật ký, không khóa.
+- [x] **Bước 4**: hỏi PIN khi mở Cài đặt, trình gỡ ứng dụng và Safety Guard; chặn gỡ bằng quản trị thiết bị; tự bật lại dịch vụ. Đã review và sửa, đã chạy trên máy ảo. Chưa chạy trên tivi thật.
+- [ ] **Bước 5**: đã có README, trang xác nhận khi gỡ, nút "Quên PIN?", ảnh toàn bộ giao diện (`visuals/xem-truoc-giao-dien.html`). 113 unit test. Chạy thời gian thật trên máy ảo: nhắc và khóa đúng phút 30/35/40 của YouTube, còn chờ xem tự mở sau 30 phút nghỉ. Chưa thử trên tivi thật. Tivi vẫn đang chạy bản thử của bước 0, chỉ ghi nhật ký, không khóa.
 
 ### Thay đổi so với kế hoạch, rút ra từ bản thử
 - `targetSdk` là 34: từ SDK 35, ứng dụng chạy nền không chiếm được audio focus.
@@ -144,6 +145,12 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 - Bước 5: trang chính của ứng dụng trên tivi TCL phải hiện đủ 3 dòng ✓. Tên quyền `android:auto_start` mới đọc được qua `adb shell appops get`, chưa đọc từ trong ứng dụng.
 - Bước 5: dùng bản release trên tivi thật (bản debug có lệnh `unlock` qua ADB). `spike-check.sh` cần `run-as` nên chỉ đọc được bản debug.
 - Cần thử trên tivi thật ở bước 5: mốc YouTube 30/35/40, tiếng có trở lại sau khi rút điện lúc đang khóa, HDMI, loa ngoài.
+
+### Rút ra ở bước 4 và 5
+- Hộp thoại gỡ của Google TV đặt sẵn con trỏ ở OK, chỉ hỏi PIN thì có thể không kịp. Vì vậy ứng dụng là quản trị thiết bị: hệ thống từ chối gỡ, kể cả `adb uninstall`. `pm clear` vẫn chạy được trên máy ảo, chưa thử trên TCL.
+- Hộp thoại "Cho phép gỡ lỗi trên mạng này?" thuộc `com.android.systemui` nên không bị cổng PIN che. Đúng trên máy ảo, chưa thử trên TCL.
+- `adb_wifi_enabled` chỉ bật được khi tivi đang nối Wi-Fi. Máy ảo có mạng dây nên tự bỏ Wi-Fi, muốn thử phải đặt `settings put global wifi_always_requested 1`.
+- Máy ảo Google TV không hỗ trợ cửa sổ thu nhỏ, nên phần này mới có unit test. Xem tivi có hỗ trợ không: `pm list features | grep picture_in_picture`.
 
 ### Giới hạn đã biết
 - Đổi giới hạn lúc dịch vụ đang tắt: khi chạy lại, số phút đã xem được giữ nguyên và so với giới hạn mới.
