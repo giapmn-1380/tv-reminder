@@ -111,12 +111,12 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 
 ## Tiến độ (30/12/2026)
 
-- [x] **Bước 0**: đạt trên tivi TCL thật (che màn hình, tắt tiếng, chặn phím, tự chạy lại sau khi rút điện). Còn thử thêm, không chặn bước 2: để qua đêm, HDMI.
+- [x] **Bước 0**: đạt trên tivi TCL thật (che màn hình, tắt tiếng, chặn phím, tự chạy lại sau khi rút điện). Để qua đêm cũng đạt. Còn thử thêm: HDMI.
 - [x] **Bước 1**: `SessionEngine`, `PinGuard`, 43 unit test, đã review và sửa.
 - [x] **Bước 2**: dịch vụ, lớp phủ, dừng video, lưu trạng thái. 74 unit test, đã review và sửa, đã chạy trọn luồng trên máy ảo. Chưa chạy trên tivi thật vì chưa có PIN.
 - [x] **Bước 3**: PIN, menu phụ huynh, cài đặt, nhóm ứng dụng, lời nhắc riêng, hình minh họa, dòng kiểm tra dịch vụ. 91 unit test, đã review và sửa, đã chạy trên máy ảo. Chưa chạy trên tivi thật.
 - [x] **Bước 4**: hỏi PIN khi mở Cài đặt, trình gỡ ứng dụng và Safety Guard; chặn gỡ bằng quản trị thiết bị; tự bật lại dịch vụ. Đã review và sửa, đã chạy trên máy ảo. Chưa chạy trên tivi thật.
-- [ ] **Bước 5**: đã có README, trang xác nhận khi gỡ, nút "Quên PIN?", ảnh toàn bộ giao diện (`visuals/xem-truoc-giao-dien.html`). 113 unit test. Chạy thời gian thật trên máy ảo: nhắc và khóa đúng phút 30/35/40 của YouTube, còn chờ xem tự mở sau 30 phút nghỉ. Chưa thử trên tivi thật. Tivi vẫn đang chạy bản thử của bước 0, chỉ ghi nhật ký, không khóa.
+- [ ] **Bước 5**: đã có README, trang xác nhận khi gỡ, nút "Quên PIN?", ảnh toàn bộ giao diện (`visuals/xem-truoc-giao-dien.html`). 113 unit test. Chạy thời gian thật trên máy ảo: nhắc và khóa đúng phút 30/35/40 của YouTube, tự mở và đếm lại từ 0 sau đúng 30 phút nghỉ. Máy ảo không phát được video YouTube nên phần dừng video và tắt tiếng phải xem trên tivi. **31/12: đã cài bản release 0.1.0 lên tivi TCL**, trang chính đủ bốn dấu ✓, thử qua chưa thấy lỗi. Đang dùng hằng ngày để theo dõi.
 
 ### Thay đổi so với kế hoạch, rút ra từ bản thử
 - `targetSdk` là 34: từ SDK 35, ứng dụng chạy nền không chiếm được audio focus.
@@ -137,7 +137,8 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 - **Rút điện lần 1 (20:35): không đạt.** Bật lại thì TCL chặn cả dịch vụ lẫn `BootReceiver` vì `AUTO_START` về lại `ignore`. Lý do: đổi quyền chỉ nằm trong bộ nhớ, 30 phút sau mới ghi xuống ổ (`AppOpsCheckingServiceImpl.WRITE_DELAY`), mà tivi bị rút điện sau khoảng 10 phút. Đã sửa `setup-tv.sh`: gọi `cmd appops write-settings` ngay sau khi cấp. Đã kiểm bằng `read-settings`: đọc từ ổ ra `allow`. **Rút điện lần 2 (20:46): đạt**, dịch vụ tự kết nối ở giây thứ 32, `BootReceiver` nhận được `BOOT_COMPLETED` (`reports/spike-261230-2049.txt`).
 - `BootReceiver` không phải đường dự phòng trên TCL: mất `AUTO_START` thì nó cũng bị chặn.
 - Trong Safety Guard, bật lại công tắc "Auto manager" sẽ đặt lại quyền của mọi ứng dụng, phải chạy lại `setup-tv.sh`. Ghi vào README ở bước 5.
-- Chưa thử: để qua đêm, HDMI/truyền hình, hồ sơ trẻ em.
+- **Để qua đêm (30/12 20:59 → 31/12 08:29): đạt.** Dịch vụ chạy liên tục 11 giờ 29 phút lúc tivi tắt chờ, không lần nào bị tắt, các nhịp ghi cách nhau nhiều nhất 61 giây (`reports/spike-261231-0829.txt`). Bật tivi lên là nhận ra ngay ứng dụng đang mở.
+- Chưa thử: HDMI/truyền hình, hồ sơ trẻ em.
 
 ### Ghi chú cho các bước sau
 - Bước 4 dùng lại `PinEntry` cho màn hình hỏi PIN khi vào Cài đặt. Con trỏ của `PinPad` cố ý đứng ở phím xóa: trẻ bấm OK liên tục không tạo ra PIN sai làm phụ huynh bị bắt chờ.
@@ -150,7 +151,7 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 - Hộp thoại gỡ của Google TV đặt sẵn con trỏ ở OK, chỉ hỏi PIN thì có thể không kịp. Vì vậy ứng dụng là quản trị thiết bị: hệ thống từ chối gỡ, kể cả `adb uninstall`. `pm clear` vẫn chạy được trên máy ảo, chưa thử trên TCL.
 - Hộp thoại "Cho phép gỡ lỗi trên mạng này?" thuộc `com.android.systemui` nên không bị cổng PIN che. Đúng trên máy ảo, chưa thử trên TCL.
 - `adb_wifi_enabled` chỉ bật được khi tivi đang nối Wi-Fi. Máy ảo có mạng dây nên tự bỏ Wi-Fi, muốn thử phải đặt `settings put global wifi_always_requested 1`.
-- Máy ảo Google TV không hỗ trợ cửa sổ thu nhỏ, nên phần này mới có unit test. Xem tivi có hỗ trợ không: `pm list features | grep picture_in_picture`.
+- Máy ảo Google TV không hỗ trợ cửa sổ thu nhỏ, nên phần này mới có unit test. Tivi TCL cũng không khai báo tính năng `picture_in_picture`, nên khó gặp trong thực tế.
 
 ### Giới hạn đã biết
 - Đổi giới hạn lúc dịch vụ đang tắt: khi chạy lại, số phút đã xem được giữ nguyên và so với giới hạn mới.
