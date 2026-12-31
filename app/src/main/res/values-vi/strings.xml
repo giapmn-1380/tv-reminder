@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Đếm thời gian xem tivi, hiện màn hình nhắc nghỉ và khóa tivi khi xem quá giờ. Chỉ đọc tên ứng dụng đang mở, không đọc nội dung màn hình.</string>
+
+    <plurals name="duration_hours">
+        <item quantity="other">%1$d giờ</item>
+    </plurals>
+    <plurals name="duration_minutes">
+        <item quantity="other">%1$d phút</item>
+    </plurals>
+    <plurals name="duration_seconds">
+        <item quantity="other">%1$d giây</item>
+    </plurals>
+
+    <string name="warning_youtube">Còn %1$s nữa là hết giờ xem YouTube</string>
+    <string name="warning_tv">Còn %1$s nữa là hết giờ xem tivi</string>
+
+    <string name="reminder_title">Mình nghỉ mắt một chút nhé!</string>
+    <string name="reminder_watched_youtube">Con đã xem YouTube %1$s rồi</string>
+    <string name="reminder_watched_tv">Con đã xem tivi %1$s rồi</string>
+    <string name="reminder_count">Nhắc lần %1$d</string>
+    <string name="reminder_last">Nhắc lần %1$d, lần sau tivi sẽ khóa</string>
+    <string name="reminder_rest_hint">Nghỉ thêm %1$s là được xem lại từ đầu</string>
+    <string name="skip_wait">Chờ %1$d giây</string>
+    <string name="skip_ready">Xem thêm %1$s</string>
+
+    <string name="lock_title_youtube">Hết giờ xem YouTube rồi!</string>
+    <string name="lock_title_tv">Hết giờ xem tivi rồi!</string>
+    <string name="lock_suggestion">Con uống nước, vận động hoặc chơi trò khác nhé</string>
+    <string name="lock_countdown_hint">Tivi sẽ tự mở lại khi hết giờ nghỉ</string>
+
+    <string name="parent">Phụ huynh</string>
+    <string name="back">Quay lại</string>
+    <string name="save">Lưu</string>
+
+    <string name="forgot_pin">Quên PIN?</string>
+    <string name="forgot_pin_hint">Đã bật gỡ lỗi qua Wi-Fi. Trên máy tính đã ghép nối với tivi, chạy:\n\nscripts/setup-tv.sh auto --reset\n\nLệnh này xóa PIN và mọi cài đặt. Sau đó mở lại ứng dụng để đặt PIN mới.</string>
+    <string name="forgot_pin_manual">Chưa bật được gỡ lỗi qua Wi-Fi. Kiểm tra tivi đã nối Wi-Fi chưa, chọn Cho phép nếu tivi hỏi, rồi quay lại bấm “Quên PIN?” lần nữa.\n\nTivi cắm dây với máy tính thì chạy luôn:\nscripts/setup-tv.sh &lt;thiết bị&gt; --reset</string>
+    <string name="pin_title">Nhập PIN của phụ huynh</string>
+    <string name="pin_settings_hint">Cài đặt chỉ dành cho phụ huynh</string>
+    <string name="pin_wrong">PIN chưa đúng, còn %1$d lần thử</string>
+    <string name="pin_blocked">Sai quá nhiều lần, chờ %1$s rồi thử lại</string>
+    <string name="pin_new_title">Đặt PIN gồm 4 số</string>
+    <string name="pin_new_hint">PIN dùng để mở khóa tivi và vào cài đặt</string>
+    <string name="pin_repeat_title">Nhập lại PIN lần nữa</string>
+    <string name="pin_mismatch">Hai lần nhập khác nhau, hãy đặt lại</string>
+
+    <string name="parent_menu_title">Phụ huynh muốn làm gì?</string>
+    <string name="action_unlock">Đếm lại từ đầu</string>
+    <string name="action_bonus">Cho xem thêm %1$s</string>
+    <string name="action_pause">Tạm tắt giới hạn %1$s</string>
+    <string name="action_pause_until_off">Tạm tắt đến khi tắt tivi</string>
+
+    <string name="settings_pause">Tạm tắt hoặc đếm lại</string>
+    <string name="settings_limits">Giới hạn thời gian</string>
+    <string name="settings_apps">Ứng dụng tính giờ</string>
+    <string name="settings_messages">Lời nhắc</string>
+    <string name="settings_new_pin">Đổi PIN</string>
+
+    <string name="settings_guard_on">Hỏi PIN khi mở Cài đặt tivi: Bật</string>
+    <string name="settings_guard_off">Hỏi PIN khi mở Cài đặt tivi: Tắt</string>
+    <string name="uninstall">Gỡ ứng dụng này</string>
+    <string name="uninstall_hint">Ở hộp thoại tiếp theo, chọn OK để gỡ. Nếu hủy thì ứng dụng không còn được bảo vệ khỏi bị gỡ, muốn bật lại phải chạy scripts/setup-tv.sh trên máy tính.</string>
+    <string name="uninstall_confirm">Tiếp tục gỡ</string>
+    <string name="turn_on_service">Bật dịch vụ đếm giờ</string>
+
+    <string name="gate_hint">Cần PIN để mở Cài đặt tivi hoặc gỡ ứng dụng</string>
+    <string name="gate_back_hint">Bấm phím quay lại để về màn hình chính</string>
+
+    <string name="summary_not_running">Chưa đếm giờ vì dịch vụ chưa chạy</string>
+    <string name="summary_watched">Phiên này đã xem tivi %1$s, trong đó YouTube %2$s</string>
+    <string name="summary_paused">Đang tạm tắt giới hạn, còn %1$s</string>
+    <string name="summary_paused_until_off">Đang tạm tắt giới hạn đến khi tắt tivi</string>
+
+    <string name="check_service">Dịch vụ đếm giờ</string>
+    <string name="check_self_repair">Tự bật lại dịch vụ</string>
+    <string name="check_auto_start">Tự khởi động cùng tivi</string>
+    <string name="check_uninstall_guard">Chặn gỡ ứng dụng</string>
+    <string name="check_turn_on_hint">Bấm “Bật dịch vụ đếm giờ”. Nếu vẫn chưa chạy thì chạy lại scripts/setup-tv.sh trên máy tính.</string>
+    <string name="check_fix_hint">Mục có dấu ✗ chưa sẵn sàng. Hãy chạy lại scripts/setup-tv.sh trên máy tính.</string>
+
+    <string name="limit_tv">Giới hạn xem tivi</string>
+    <string name="limit_youtube">Giới hạn xem YouTube</string>
+    <string name="limit_interval">Khoảng cách giữa các lần nhắc</string>
+    <string name="limit_rest">Thời gian nghỉ để xem lại</string>
+    <string name="limit_minutes">%1$d phút</string>
+    <string name="limits_hint">Lưu xong thì phiên xem đếm lại từ đầu</string>
+
+    <string name="apps_hint">Bấm OK để đổi nhóm. Ứng dụng “Không tính giờ” không bị nhắc, ví dụ ứng dụng nghe nhạc.</string>
+    <string name="apps_loading">Đang tải danh sách…</string>
+    <string name="category_tv">Tivi</string>
+    <string name="category_youtube">YouTube</string>
+    <string name="category_ignored">Không tính giờ</string>
+
+    <string name="message_reminder">Khi nhắc</string>
+    <string name="message_lock">Khi khóa</string>
+    <string name="messages_hint">Để trống thì dùng câu mặc định</string>
+</resources>

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 TV Reminder là ứng dụng Google TV đếm giờ xem tivi và YouTube, nhắc nghỉ hai lần, lần thứ ba thì khóa tivi tới khi nghỉ đủ hoặc phụ huynh nhập PIN. Dùng trong nhà, cài qua ADB, không lên Google Play. Tivi đích là TCL chạy Android 14.
 
-- `README.md`: cách dùng, cách cài, quên PIN, những gì không chặn được.
+- `README.md` và `README.en.md`: cách dùng, cách cài, quên PIN, những gì không chặn được. Hai bản cùng nội dung, sửa bản này thì sửa cả bản kia.
 - `plans/261230-1817-tv-reminder/plan.md`: quy tắc đếm giờ, các tình huống đặc biệt, tiến độ, kết quả thử trên tivi TCL. Dự án không có thư mục `docs/`; quyết định và phát hiện mới ghi vào đây.
 
 ## Lệnh
@@ -75,5 +75,7 @@ Rút ra khi thử trên tivi TCL và máy ảo, đừng đổi nếu chưa thử
 
 ## Quy ước
 
-- Chú thích trong mã, chuỗi giao diện, tên test, commit và tài liệu đều viết tiếng Việt có dấu. Commit theo dạng `feat:`, `fix:`, `docs:`.
+- Chú thích trong mã, tên test, commit và tài liệu đều viết tiếng Việt có dấu.
+- Chuỗi giao diện có hai bản: `values/` là tiếng Anh (mặc định), `values-vi/` là tiếng Việt. Thông báo của `setup-tv.sh` cũng vậy, viết qua hàm `t`. Số kèm đơn vị thì dùng `plurals`.
+- Commit theo dạng `feat:`, `fix:`, `docs:`.
 - Tệp Kotlin đặt tên PascalCase theo lớp chính, không dùng kebab-case.

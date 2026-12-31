@@ -63,7 +63,7 @@ private fun LimitRow(label: String, minutes: Int, onStep: (Int) -> Unit, minusMo
     Text(label, Modifier.weight(1f), color = Palette.Text, fontSize = 20.sp)
     StepButton("−", minusModifier) { onStep(-1) }
     Text(
-        text = stringResource(R.string.duration_minutes, minutes),
+        text = stringResource(R.string.limit_minutes, minutes),
         modifier = Modifier.width(110.dp),
         color = Palette.Highlight,
         fontSize = 22.sp,

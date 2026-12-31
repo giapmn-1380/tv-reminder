@@ -1,6 +1,7 @@
 package com.giapmn.tvreminder.ui.common
 
 import android.content.res.Resources
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,8 +54,10 @@ fun CenterText(text: String, size: TextUnit, weight: FontWeight? = null, color: 
 fun formatDuration(ms: Long, resources: Resources): String {
     val minutes = ms / 60_000
     return when {
-        minutes >= 60 && minutes % 60 == 0L -> resources.getString(R.string.duration_hours, minutes / 60)
-        minutes > 0 -> resources.getString(R.string.duration_minutes, minutes)
-        else -> resources.getString(R.string.duration_seconds, ms / 1_000)
+        minutes >= 60 && minutes % 60 == 0L -> resources.countOf(R.plurals.duration_hours, minutes / 60)
+        minutes > 0 -> resources.countOf(R.plurals.duration_minutes, minutes)
+        else -> resources.countOf(R.plurals.duration_seconds, ms / 1_000)
     }
 }
+
+private fun Resources.countOf(@PluralsRes id: Int, count: Long): String = getQuantityString(id, count.toInt(), count)

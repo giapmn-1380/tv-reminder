@@ -39,6 +39,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    androidResources {
+        // Từ Android 13, đặt được ngôn ngữ riêng cho ứng dụng này, khác ngôn ngữ của tivi.
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

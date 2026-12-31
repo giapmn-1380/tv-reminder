@@ -1,8 +1,8 @@
 # TV Reminder
 
-Ứng dụng cho Google TV giúp trẻ xem tivi có chừng mực: đếm giờ xem tivi và YouTube, nhắc nghỉ hai lần, lần thứ ba thì khóa tivi tới khi nghỉ đủ hoặc phụ huynh nhập PIN.
+**Tiếng Việt** | [English](README.en.md)
 
-> **English:** A screen-time guard for Google TV. It counts TV and YouTube time, shows two full-screen break reminders, then locks the TV until the child has rested long enough or a parent enters a PIN. No internet permission, no ads, no account. Sideloaded over ADB, not on Google Play. The interface and docs are in Vietnamese only. MIT licensed.
+Ứng dụng cho Google TV giúp trẻ xem tivi có chừng mực: đếm giờ xem tivi và YouTube, nhắc nghỉ hai lần, lần thứ ba thì khóa tivi tới khi nghỉ đủ hoặc phụ huynh nhập PIN.
 
 | Nhắc nghỉ | Khóa tivi | Trang phụ huynh |
 |---|---|---|
@@ -76,7 +76,7 @@ scripts/setup-tv.sh auto
 scripts/setup-tv.sh <IP:cổng>
 ```
 
-Luôn cài bằng script này. Chỉ chạy `adb install` thì thiếu quyền và dịch vụ chưa được bật.
+Luôn cài bằng script này. Chỉ chạy `adb install` thì thiếu quyền và dịch vụ chưa được bật. Thông báo của script theo ngôn ngữ của máy tính, thêm `LANG=vi` trước lệnh để ép in tiếng Việt.
 
 ### 4. Đặt PIN
 
@@ -84,6 +84,16 @@ Luôn cài bằng script này. Chỉ chạy `adb install` thì thiếu quyền v
 2. Nhập PIN để vào trang chính. Trên tivi TCL phải thấy đủ bốn dấu ✓, tivi hãng khác thì ba.
 
 Nên thử ngay một vòng: vào "Giới hạn thời gian", hạ giới hạn YouTube xuống 5 phút và khoảng cách nhắc xuống 1 phút, mở YouTube chờ tới lúc khóa, rồi chỉnh lại như cũ.
+
+### Ngôn ngữ
+
+Tivi để tiếng Việt thì ứng dụng hiện tiếng Việt, còn lại đều hiện tiếng Anh. Từ Android 13, đặt được ngôn ngữ riêng cho ứng dụng này:
+
+```bash
+adb -s <IP:cổng> shell cmd locale set-app-locales com.giapmn.tvreminder --locales vi
+```
+
+Muốn tiếng Anh thì thay `vi` bằng `en`.
 
 ### Cập nhật bản mới
 
@@ -102,7 +112,7 @@ Nhập sai PIN 5 lần thì phải chờ 1 phút, 5 lần tiếp theo chờ 5 ph
 
 ## Quên PIN
 
-1. Trên tivi, mở TV Reminder, bấm "Quên PIN?". Nút này chỉ bật lại gỡ lỗi qua Wi-Fi, vì Android có thể tự tắt nó sau khi khởi động lại. Tivi phải đang nối Wi-Fi, và nếu tivi hỏi thì chọn "Luôn cho phép".
+1. Trên tivi, mở TV Reminder, bấm "Quên PIN?". Nút này chỉ bật lại gỡ lỗi qua Wi-Fi, vì Android có thể tự tắt nó sau khi khởi động lại. Tivi phải đang nối Wi-Fi, và nếu tivi hỏi thì đánh dấu ô luôn cho phép trên mạng này rồi chọn "Cho phép".
 2. Trên máy tính đã dùng để cài, chạy:
 
    ```bash
@@ -174,7 +184,7 @@ Nhật ký có tên ứng dụng đã mở và giờ mở, không có PIN. Xem l
 
 ```bash
 ./gradlew testDebugUnitTest                 # luật đếm giờ, PIN, cổng Cài đặt, lưu trữ
-./gradlew lintDebug
+./gradlew lintDebug                         # báo lỗi cả khi có chuỗi thiếu bản dịch
 ./gradlew assembleDebug -PtimeScale=60      # 1 phút thành 1 giây, để thử trên máy ảo
 scripts/setup-tv.sh <máy ảo> app/build/outputs/apk/debug/app-debug.apk
 ```
@@ -183,6 +193,7 @@ scripts/setup-tv.sh <máy ảo> app/build/outputs/apk/debug/app-debug.apk
 - `service/`: `TvGuardService` là dịch vụ trợ năng, mỗi giây đọc ứng dụng đang mở, đưa cho `SessionEngine` rồi vẽ kết quả qua `PromptPresenter`.
 - `data/`: lưu phiên xem và cài đặt bằng DataStore.
 - `ui/`: màn hình nhắc, khóa và cài đặt, viết bằng Compose for TV.
+- `res/values/strings.xml` là tiếng Anh, `res/values-vi/strings.xml` là tiếng Việt. Thêm ngôn ngữ thì thêm thư mục `values-<mã>`.
 
 Giữ `targetSdk` ở 34: từ SDK 35, ứng dụng chạy nền không chiếm được audio focus nên không dừng được video.
 

@@ -118,6 +118,8 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 - [x] **Bước 4**: hỏi PIN khi mở Cài đặt, trình gỡ ứng dụng và Safety Guard; chặn gỡ bằng quản trị thiết bị; tự bật lại dịch vụ. Đã review và sửa, đã chạy trên máy ảo. Chưa chạy trên tivi thật.
 - [ ] **Bước 5**: đã có README, trang xác nhận khi gỡ, nút "Quên PIN?", ảnh toàn bộ giao diện (`visuals/xem-truoc-giao-dien.html`). 113 unit test. Chạy thời gian thật trên máy ảo: nhắc và khóa đúng phút 30/35/40 của YouTube, tự mở và đếm lại từ 0 sau đúng 30 phút nghỉ. Máy ảo không phát được video YouTube nên phần dừng video và tắt tiếng phải xem trên tivi. **31/12: đã cài bản release 0.1.0 lên tivi TCL**, trang chính đủ bốn dấu ✓, thử qua chưa thấy lỗi. Đang dùng hằng ngày để theo dõi.
 
+- [x] **Tiếng Anh** (31/12, khi công khai repo): giao diện, `setup-tv.sh` và `README.en.md`. Ứng dụng theo ngôn ngữ của tivi: tiếng Việt thì hiện tiếng Việt, còn lại hiện tiếng Anh. Đã xem các trang tiếng Anh trên máy ảo, trừ trang "Forgot PIN?" lúc bật gỡ lỗi thành công. Chưa cài bản này lên tivi thật. Không đặt `tools:locale` trong `strings.xml`: có nó thì lint không báo chuỗi thiếu bản dịch.
+
 ### Thay đổi so với kế hoạch, rút ra từ bản thử
 - `targetSdk` là 34: từ SDK 35, ứng dụng chạy nền không chiếm được audio focus.
 - Nhận diện ứng dụng bằng danh sách cửa sổ (`ForegroundTracker`). Sự kiện `TYPE_WINDOW_STATE_CHANGED` đến sai thứ tự.
