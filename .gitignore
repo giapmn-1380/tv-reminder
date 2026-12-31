@@ -6,3 +6,6 @@ local.properties
 *.iml
 .DS_Store
 .remember/
+
+# Hình nền đang xem thử, chưa chốt
+plans/261230-1817-tv-reminder/visuals/hinh-nen/
