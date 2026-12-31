@@ -7,5 +7,8 @@ local.properties
 .DS_Store
 .remember/
 
+# Nhật ký lấy từ tivi, có giờ bật tắt và ứng dụng đã mở
+plans/261230-1817-tv-reminder/reports/
+
 # Hình nền đang xem thử, chưa chốt
 plans/261230-1817-tv-reminder/visuals/hinh-nen/

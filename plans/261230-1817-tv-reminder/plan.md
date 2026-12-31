@@ -128,16 +128,16 @@ Chưa làm ở bản này: điều khiển từ điện thoại, hồ sơ từng
 ### Kết quả trên tivi TCL (Smart TV Pro, G08, Android 14, bản UTT2.250416.001)
 - TCL chặn mọi lần khởi động ngầm, kể cả dịch vụ trợ năng (`TclAppBoot: forbid bind service`). Phải có `appops set <pkg> AUTO_START allow` **trước** khi bật dịch vụ. Tên `APP_AUTO_START` tìm được trên mạng không có trên máy này.
 - Trang Cài đặt → "Gỡ lỗi qua Wi-Fi" trả về `root = null`, không đọc được tên ứng dụng; màn hình chính thì đọc được. Chưa rõ lý do. Trang Cài đặt chính thì đọc được. Hiện `ForegroundTracker` giữ tên ứng dụng trước đó, nên bước 2 và 4 (hỏi PIN khi vào Cài đặt) cần cách nhận diện dự phòng.
-- Báo cáo `reports/spike-261230-2028.txt`, thử với YouTube:
+- Thử với YouTube (nhật ký gốc không đưa lên repo):
   - Đạt: đọc đúng `com.google.android.youtube.tv`; lớp phủ che kín; hết tiếng trong lúc che; về được màn hình chính khi lớp phủ còn hiện; gỡ lớp phủ thì có tiếng lại.
   - Chặn được HOME, đổi nguồn vào (`TV_INPUT`) và một phím tắt (`BUTTON_3`). Tăng âm lượng thì bị tắt tiếng lại.
   - Phím trợ lý không qua bộ lọc phím: trợ lý vẫn mở và bật micro khoảng 5 giây, nhưng nằm dưới lớp phủ.
   - Tắt rồi bật màn hình 18 giây: dịch vụ vẫn chạy. Lúc màn hình tắt, tivi tự tắt tiếng rồi tự mở lại, nên bước 2 không được coi đó là do ứng dụng tắt.
   - Màn hình nhắc vẽ lại đúng khi bấm nút (lần thử 20:38; lần đầu trả lời "không" nhưng nhật ký vẫn ghi đủ).
-- **Rút điện lần 1 (20:35): không đạt.** Bật lại thì TCL chặn cả dịch vụ lẫn `BootReceiver` vì `AUTO_START` về lại `ignore`. Lý do: đổi quyền chỉ nằm trong bộ nhớ, 30 phút sau mới ghi xuống ổ (`AppOpsCheckingServiceImpl.WRITE_DELAY`), mà tivi bị rút điện sau khoảng 10 phút. Đã sửa `setup-tv.sh`: gọi `cmd appops write-settings` ngay sau khi cấp. Đã kiểm bằng `read-settings`: đọc từ ổ ra `allow`. **Rút điện lần 2 (20:46): đạt**, dịch vụ tự kết nối ở giây thứ 32, `BootReceiver` nhận được `BOOT_COMPLETED` (`reports/spike-261230-2049.txt`).
+- **Rút điện lần 1 (20:35): không đạt.** Bật lại thì TCL chặn cả dịch vụ lẫn `BootReceiver` vì `AUTO_START` về lại `ignore`. Lý do: đổi quyền chỉ nằm trong bộ nhớ, 30 phút sau mới ghi xuống ổ (`AppOpsCheckingServiceImpl.WRITE_DELAY`), mà tivi bị rút điện sau khoảng 10 phút. Đã sửa `setup-tv.sh`: gọi `cmd appops write-settings` ngay sau khi cấp. Đã kiểm bằng `read-settings`: đọc từ ổ ra `allow`. **Rút điện lần 2 (20:46): đạt**, dịch vụ tự kết nối ở giây thứ 32, `BootReceiver` nhận được `BOOT_COMPLETED`.
 - `BootReceiver` không phải đường dự phòng trên TCL: mất `AUTO_START` thì nó cũng bị chặn.
 - Trong Safety Guard, bật lại công tắc "Auto manager" sẽ đặt lại quyền của mọi ứng dụng, phải chạy lại `setup-tv.sh`. Ghi vào README ở bước 5.
-- **Để qua đêm (30/12 20:59 → 31/12 08:29): đạt.** Dịch vụ chạy liên tục 11 giờ 29 phút lúc tivi tắt chờ, không lần nào bị tắt, các nhịp ghi cách nhau nhiều nhất 61 giây (`reports/spike-261231-0829.txt`). Bật tivi lên là nhận ra ngay ứng dụng đang mở.
+- **Để qua đêm (30/12 20:59 → 31/12 08:29): đạt.** Dịch vụ chạy liên tục 11 giờ 29 phút lúc tivi tắt chờ, không lần nào bị tắt, các nhịp ghi cách nhau nhiều nhất 61 giây. Bật tivi lên là nhận ra ngay ứng dụng đang mở.
 - Chưa thử: HDMI/truyền hình, hồ sơ trẻ em.
 
 ### Ghi chú cho các bước sau
